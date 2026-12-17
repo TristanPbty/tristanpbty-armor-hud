@@ -1,5 +1,11 @@
 # TristanPbty's Armor HUD
 
+<p align="left">
+  <a href="https://github.com/TristanPbty/tristanpbty-armor-hud"><img src="https://img.shields.io/badge/GITHUB-REPO-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"></a>
+<a href="https://horizonlauncher.com/"><img src="https://img.shields.io/badge/HORIZON-LAUNCHER-5B6CFF?style=for-the-badge&labelColor=1a1a1a" alt="Horizon"></a>
+</p>
+
+
 A minimal native armor HUD for Horizon.
 
 ## Overview
