@@ -1,0 +1,14 @@
+id = "tristanpbty_armor_hud"
+name = "TristanPbty's Armor HUD"
+version = "1.2.0"
+description = "Simple armor/equipment HUD for Horizon (native mod). Shows chest armor and selected hotbar item."
+authors = ["TristanPbty"]
+license = "MIT"
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+horizon = "c666da0ce8ba97d5542e9d321d40f9df10455e29"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"
