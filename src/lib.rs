@@ -23,27 +23,28 @@ impl Hooks for ArmorHudMod {
         let draw = &mut *event.draw;
         let [sw, sh] = draw.size();
 
-        // 4 hotbar-style slots left of hotbar.
         let slot_w = 20.0f32;
         let slot_h = 22.0f32;
         let hotbar_w = 182.0f32;
         let hotbar_x = ((sw - hotbar_w) / 2.0).floor();
-        let base_x = (hotbar_x - (slot_w * 4.0) - 2.0).max(0.0).floor();
-        let y = (sh - slot_h).max(0.0).floor();
+        let mut base_x = (hotbar_x - (slot_w * 4.0) - 4.0).floor();
+        let mut y = (sh - slot_h).floor();
+        if base_x < 2.0 {
+            base_x = 2.0;
+            y = (sh - slot_h - 24.0).max(0.0).floor();
+        }
 
         for i in 0..4 {
             let x = base_x + (i as f32) * slot_w;
             let ok = draw.sprite("hud/hotbar", [i as f32 * 20.0, 0.0, 20.0, 22.0], [x, y, slot_w, slot_h], None);
             if !ok {
                 draw.fill([x + 1.0, y + 1.0, 18.0, 18.0], 0x66000000);
-                draw.fill([x + 1.0, y + 1.0, 18.0, 1.0], 0xAA3A3A3A);
-                draw.fill([x + 1.0, y + 18.0, 18.0, 1.0], 0xAAB0B0B0);
             }
         }
 
         // Only chest armor is exposed by Horizon native mod API.
         if let Some(chest) = host.local_chest_armor() {
-            let x = base_x + slot_w; // chest position (2nd slot)
+            let x = base_x + slot_w; // 2nd slot
             let _ = draw.item_stack(&chest, [x + 2.0, y + 3.0], 16.0);
         }
     }
