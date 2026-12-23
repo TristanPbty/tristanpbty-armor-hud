@@ -22,26 +22,31 @@ impl Hooks for ArmorHudMod {
         let draw = &mut *event.draw;
         let [sw, sh] = draw.size();
 
-        // 4 armor slots left of hotbar (visual like original). API only exposes chest armor.
-        let slot = 18.0f32;
+        // Draw 4 hotbar-style slots left of hotbar using hud/hotbar texture so resource packs apply.
+        let slot_w = 20.0f32;
+        let slot_h = 22.0f32;
         let hotbar_w = 182.0f32;
         let hotbar_x = ((sw - hotbar_w) / 2.0).floor();
-        let base_x = (hotbar_x - slot * 4.0 - 4.0).floor();
-        let y = (sh - slot - 2.0).floor();
+        let base_x = (hotbar_x - slot_w * 4.0 - 2.0).floor();
+        let y = (sh - slot_h).floor();
 
         for i in 0..4 {
-            let x = base_x + (i as f32) * slot;
-            let _ = draw.sprite("container/slot", [0.0, 0.0, 18.0, 18.0], [x, y, slot, slot], None);
+            let x = base_x + (i as f32) * slot_w;
+            // Use hotbar sprite segments (20x22 each) so texture packs affect it.
+            // Fallback: if sprite draw fails, draw a simple translucent box.
+            let ok = draw.sprite("hud/hotbar", [i as f32 * 20.0, 0.0, 20.0, 22.0], [x, y, slot_w, slot_h], None);
+            if !ok {
+                draw.fill([x, y, slot_w, slot_h], 0x88000000);
+            }
         }
 
-        // Chest armor is the only armor slot currently exposed by Horizon mod API.
-        // Vanilla armor order: helmet, chest, leggings, boots -> we place chest in index 1.
+        // Chest armor only (Horizon mod API currently exposes only chest armor).
         if let Some(chest) = host.local_chest_armor() {
-            let x = base_x + slot; // chest slot position
-            let _ = draw.item_stack(&chest, [x + 1.0, y + 1.0], 16.0);
+            let x = base_x + slot_w; // 2nd slot
+            let _ = draw.item_stack(&chest, [x + 2.0, y + 3.0], 16.0);
             let dmg = chest.damage();
             if dmg > 0 {
-                draw.text(&format!("-{}", dmg), [x + 1.0, y + 9.0], 0xFFFFCC66, true);
+                draw.text(&format!("-{}", dmg), [x + 2.0, y + 11.0], 0xFFFFCC66, true);
             }
         }
     }
