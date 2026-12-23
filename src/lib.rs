@@ -1,16 +1,12 @@
-use mod_api::{self, ClientHost, Corner, Hooks, Registrar, RegistrationContext, RenderGuiPostEvent, SettingSpec};
+use mod_api::{self, ClientHost, Hooks, Registrar, RegistrationContext, RenderGuiPostEvent, SettingSpec};
 
 pub const ID: &str = "tristanpbty_armor_hud";
 
-pub fn settings() -> [SettingSpec; 2] {
-    [
-        SettingSpec::toggle("show_hud", "tristanpbty_armor_hud.setting.show_hud", true)
-            .tooltip("tristanpbty_armor_hud.setting.show_hud.tooltip"),
-        SettingSpec::toggle("show_selected", "tristanpbty_armor_hud.setting.show_selected", true)
-            .tooltip("tristanpbty_armor_hud.setting.show_selected.tooltip"),
-    ]
+pub fn settings() -> [SettingSpec; 1] {
+    [SettingSpec::toggle("enabled", "tristanpbty_armor_hud.setting.enabled", true)
+        .tooltip("tristanpbty_armor_hud.setting.enabled.tooltip")]
 }
-fn setting_bool(host: &dyn ClientHost, key: &str, default: bool) -> bool { host.setting_bool(key).unwrap_or(default) }
+fn on(host: &dyn ClientHost) -> bool { host.on(ID) && host.setting_bool("enabled").unwrap_or(true) }
 
 #[derive(Default)]
 pub struct ArmorHudMod;
@@ -22,43 +18,31 @@ impl Hooks for ArmorHudMod {
     }
 
     fn render_gui_post(&self, host: &dyn ClientHost, event: &mut RenderGuiPostEvent<'_>) {
-        if !host.on(ID) || !setting_bool(host, "show_hud", true) { return; }
-        if !host.native_corner_shown(Corner::BottomLeft) { return; }
-
-        let mut lines: Vec<String> = Vec::new();
-        lines.push("Armor HUD".to_string());
-        if let Some(chest) = host.local_chest_armor() {
-            let dmg = chest.damage();
-            let count = chest.count();
-            if dmg > 0 { lines.push(format!("Chest: equipped x{} (dmg {})", count, dmg)); }
-            else { lines.push(format!("Chest: equipped x{}", count)); }
-        } else {
-            lines.push("Chest: (empty)".to_string());
-        }
-        if setting_bool(host, "show_selected", true) {
-            let inv = host.local_inventory();
-            let sel = host.local_selected_slot().unwrap_or(0) as usize;
-            if let Some(inv) = inv {
-                if let Some(Some(stack)) = inv.get(sel) {
-                    let count = stack.count();
-                    let dmg = stack.damage();
-                    if dmg > 0 { lines.push(format!("Main[{}]: x{} (dmg {})", sel, count, dmg)); }
-                    else { lines.push(format!("Main[{}]: x{}", sel, count)); }
-                } else {
-                    lines.push(format!("Main[{}]: (empty)", sel));
-                }
-            }
-        }
-
+        if !on(host) { return; }
         let draw = &mut *event.draw;
-        let widest = lines.iter().map(|l| draw.text_width(l)).fold(0.0f32, f32::max);
-        let pad = 3.0; let lh = 10.0;
-        let w = widest + pad * 2.0; let h = lh * lines.len() as f32 + pad * 2.0;
-        let (bx, by) = event.corners.place(Corner::BottomLeft, w, h);
-        draw.fill([bx, by, w, h], 0x90000000);
-        for (i, line) in lines.iter().enumerate() {
-            let color = if i == 0 { 0xFFFFFFFF } else { 0xFFE6F0EA };
-            draw.text(line, [bx + pad, by + pad + lh * i as f32], color, true);
+        let [sw, sh] = draw.size();
+
+        // 4 armor slots left of hotbar (visual like original). API only exposes chest armor.
+        let slot = 18.0f32;
+        let hotbar_w = 182.0f32;
+        let hotbar_x = ((sw - hotbar_w) / 2.0).floor();
+        let base_x = (hotbar_x - slot * 4.0 - 4.0).floor();
+        let y = (sh - slot - 2.0).floor();
+
+        for i in 0..4 {
+            let x = base_x + (i as f32) * slot;
+            let _ = draw.sprite("container/slot", [0.0, 0.0, 18.0, 18.0], [x, y, slot, slot], None);
+        }
+
+        // Chest armor is the only armor slot currently exposed by Horizon mod API.
+        // Vanilla armor order: helmet, chest, leggings, boots -> we place chest in index 1.
+        if let Some(chest) = host.local_chest_armor() {
+            let x = base_x + slot; // chest slot position
+            let _ = draw.item_stack(&chest, [x + 1.0, y + 1.0], 16.0);
+            let dmg = chest.damage();
+            if dmg > 0 {
+                draw.text(&format!("-{}", dmg), [x + 1.0, y + 9.0], 0xFFFFCC66, true);
+            }
         }
     }
 }
