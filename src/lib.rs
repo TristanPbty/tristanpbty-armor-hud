@@ -23,15 +23,17 @@ impl Hooks for ArmorHudMod {
         let draw = &mut *event.draw;
         let [sw, sh] = draw.size();
 
-        // 4 hotbar-style slots to the right of hotbar (avoids offhand slot on the left).
         let slot_w = 20.0f32;
         let slot_h = 22.0f32;
         let hotbar_w = 182.0f32;
         let hotbar_x = ((sw - hotbar_w) / 2.0).floor();
-        let mut base_x = (hotbar_x + hotbar_w + 6.0).floor();
         let y = (sh - slot_h).floor();
-        if base_x + slot_w * 4.0 > sw - 2.0 {
-            base_x = (hotbar_x - (slot_w * 4.0) - 30.0).max(2.0).floor(); // fallback left, past offhand
+
+        // Keep left of hotbar, but leave space for offhand/shield slot (always safe).
+        let mut base_x = (hotbar_x - 29.0 - (slot_w * 4.0) - 2.0).floor();
+        if base_x < 2.0 {
+            base_x = 2.0;
+            // if no room, move up a bit
         }
 
         for i in 0..4 {
